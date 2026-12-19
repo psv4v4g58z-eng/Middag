@@ -1,0 +1,1693 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Middagsapp</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f3f5ee; --surface: #fdfefb; --surface-alt: #e9efe0;
+        --text: #1a241e; --dim: #5c6b60; --border: #d8e0cd;
+        --accent: #1e3d2f; --on-accent: #fdfefb;
+        --tomato: #d64533; --tomato-soft: #fbe9e5;
+        --marigold: #f2b705; --marigold-soft: #fdf3d3; --on-marigold: #3a2c00;
+        --green: #2e7d4f; --green-soft: #e2f0e4;
+        --radius: 16px;
+        --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #121a15; --surface: #1c2820; --surface-alt: #243329;
+          --text: #eef3ea; --dim: #a3b3a6; --border: #33463a;
+          --accent: #7fc79b; --on-accent: #10241a;
+          --tomato: #ff7a66; --tomato-soft: #3d2420;
+          --marigold-soft: #3a3212; --on-marigold: #ffe9a8;
+          --green: #7fc79b; --green-soft: #1f3527;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0; background: var(--bg); color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, [role="button"], select, summary { min-height: 2.25rem; font: inherit; cursor: pointer; }
+      input, textarea, select { font: inherit; color: inherit; }
+      img { display: block; max-width: 100%; }
+      a { color: var(--green); }
+      h1, h2, h3 { font-family: var(--font-display); margin: 0; }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 0 14px 48px; }
+      /* Flikar */
+      .tabs {
+        position: sticky; top: 0; z-index: 30; background: var(--bg);
+        padding: 10px 14px 8px; max-width: 880px; margin: 0 auto;
+      }
+      .tabs-inner { display: flex; gap: 6px; background: var(--surface-alt); border-radius: 999px; padding: 5px; }
+      .tab {
+        flex: 1; border: 0; border-radius: 999px; background: transparent; color: var(--dim);
+        font-weight: 700; padding: 9px 4px; display: flex; align-items: center; justify-content: center; gap: 6px;
+      }
+      .tab[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+      .tab svg { width: 18px; height: 18px; flex: none; }
+      /* Slumpa-remsa */
+      .slumpa {
+        background: var(--marigold); color: var(--on-marigold); border-radius: 22px;
+        padding: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 6px;
+      }
+      .slumpa h2 { font-size: 1.35rem; flex: 1 1 200px; }
+      .slumpa .btn { background: var(--accent); color: var(--on-accent); }
+      @media (prefers-color-scheme: dark) { .slumpa .btn { background: #10241a; color: #ffe9a8; } }
+      /* Knappar & chips */
+      .btn {
+        border: 0; border-radius: 999px; padding: 10px 16px; font-weight: 700;
+        background: var(--accent); color: var(--on-accent);
+        display: inline-flex; align-items: center; gap: 7px; justify-content: center; text-decoration: none;
+      }
+      .btn svg { width: 17px; height: 17px; flex: none; }
+      .btn.secondary { background: var(--surface-alt); color: var(--accent); }
+      .btn.tomato { background: var(--tomato-soft); color: var(--tomato); }
+      .btn.marigold { background: var(--marigold); color: #3a2c00; }
+      .btn:disabled { opacity: .55; cursor: default; }
+      .btn.small { padding: 7px 12px; font-size: .88rem; }
+      .chip {
+        border: 1px solid var(--border); background: var(--bg); color: var(--dim);
+        border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: .92rem;
+        display: inline-flex; align-items: center; gap: 5px;
+      }
+      .chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+      .chip svg { width: 15px; height: 15px; }
+      .card { background: var(--surface); border-radius: 22px; padding: 16px; box-shadow: 0 1px 4px rgba(20,40,25,.07); }
+      .muted { color: var(--dim); }
+      .small-text { font-size: .88rem; }
+      .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .grow { flex: 1; min-width: 0; }
+      /* Matsedel */
+      .week-head { display: flex; align-items: center; gap: 8px; margin: 18px 0 10px; }
+      .week-head h2 { font-size: 1.3rem; flex: 1; text-align: center; }
+      .icon-btn {
+        border: 0; background: var(--surface); color: var(--accent); border-radius: 999px;
+        width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; flex: none;
+        box-shadow: 0 1px 4px rgba(20,40,25,.08);
+      }
+      .icon-btn svg { width: 20px; height: 20px; }
+      .days { display: grid; gap: 10px; }
+      @media (min-width: 700px) { .days { grid-template-columns: 1fr 1fr; } }
+      .day { display: flex; gap: 12px; align-items: center; text-align: left; width: 100%; border: 0; }
+      .day.today { outline: 2px solid var(--marigold); }
+      .day .dow { font-family: var(--font-display); font-weight: 800; font-size: 1.02rem; }
+      .day .date { color: var(--dim); font-size: .85rem; }
+      .day img, .day .noimg {
+        width: 64px; height: 64px; border-radius: 14px; object-fit: cover; flex: none; background: var(--surface-alt);
+      }
+      .day .meal { font-weight: 600; overflow-wrap: anywhere; }
+      .day .empty { color: var(--dim); }
+      /* Receptkort */
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; }
+      @media (max-width: 420px) { .grid { grid-template-columns: 1fr 1fr; gap: 10px; } }
+      .rcard { background: var(--surface); border-radius: 20px; overflow: hidden; box-shadow: 0 1px 4px rgba(20,40,25,.07); display: flex; flex-direction: column; }
+      .rcard .imgwrap { position: relative; aspect-ratio: 4/3; background: var(--surface-alt); }
+      .rcard img { width: 100%; height: 100%; object-fit: cover; }
+      .rcard .noimg { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--dim); }
+      .rcard .noimg svg { width: 40px; height: 40px; }
+      .rcard .body { padding: 11px 12px 12px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+      .rcard h3 { font-size: 1rem; line-height: 1.25; }
+      .meta { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--dim); font-size: .85rem; align-items: center; }
+      .meta span { display: inline-flex; align-items: center; gap: 4px; }
+      .meta svg { width: 14px; height: 14px; }
+      .rating { color: var(--text); font-weight: 700; }
+      .rating svg { color: var(--marigold); fill: var(--marigold); }
+      .rcard .actions { display: flex; gap: 6px; margin-top: auto; padding-top: 6px; flex-wrap: wrap; }
+      .fav {
+        position: absolute; top: 8px; right: 8px; width: 38px; height: 38px; border: 0; border-radius: 999px;
+        background: rgba(253,254,251,.92); color: var(--tomato); display: flex; align-items: center; justify-content: center;
+      }
+      .fav svg { width: 19px; height: 19px; }
+      .fav.on svg { fill: var(--tomato); }
+      /* Formulär */
+      label.f { display: block; font-weight: 700; font-size: .92rem; margin-top: 14px; }
+      .input, textarea.input, select.input {
+        width: 100%; margin-top: 5px; border: 1px solid var(--border); border-radius: 14px;
+        background: var(--bg); padding: 11px 13px; min-height: 2.75rem;
+      }
+      textarea.input { min-height: 110px; resize: vertical; line-height: 1.45; }
+      .searchrow { display: flex; gap: 8px; margin-top: 14px; }
+      .searchrow .input { margin-top: 0; }
+      .subtabs { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
+      .subtab { border: 0; border-radius: 999px; padding: 9px 15px; font-weight: 700; background: var(--surface-alt); color: var(--dim); }
+      .subtab[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+      .note { background: var(--marigold-soft); border-radius: 16px; padding: 12px 14px; font-size: .92rem; line-height: 1.5; }
+      .note.green { background: var(--green-soft); }
+      .empty-state { text-align: center; padding: 34px 18px; color: var(--dim); }
+      .empty-state svg { width: 44px; height: 44px; margin: 0 auto 10px; color: var(--green); }
+      .empty-state h3 { color: var(--text); font-size: 1.15rem; margin-bottom: 5px; }
+      /* Hemma-chips */
+      .pantry { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+      .pchip {
+        display: inline-flex; align-items: center; gap: 6px; background: var(--green-soft); color: var(--text);
+        border-radius: 999px; padding: 7px 8px 7px 14px; font-weight: 600;
+      }
+      .pchip button { border: 0; background: transparent; color: var(--dim); width: 28px; height: 28px; min-height: 28px; border-radius: 999px; display: flex; align-items: center; justify-content: center; padding: 0; }
+      .pchip svg { width: 15px; height: 15px; }
+      /* Inköpslista */
+      .shop-item { display: flex; gap: 11px; align-items: flex-start; padding: 10px 2px; border-bottom: 1px solid var(--border); }
+      .shop-item:last-child { border-bottom: 0; }
+      .shop-item label { display: flex; gap: 11px; align-items: flex-start; flex: 1; cursor: pointer; padding: 2px 0; }
+      .shop-item input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--green); flex: none; margin-top: 1px; }
+      .shop-item .done { text-decoration: line-through; color: var(--dim); }
+      /* Overlay / detalj */
+      .overlay {
+        position: fixed; inset: 0; z-index: 50; background: rgba(10,20,14,.55);
+        display: flex; align-items: flex-end; justify-content: center;
+      }
+      @media (min-width: 700px) { .overlay { align-items: center; padding: 20px; } }
+      .sheet {
+        background: var(--bg); width: 100%; max-width: 680px; max-height: 92dvh; overflow-y: auto;
+        border-radius: 26px 26px 0 0; padding: 0 0 calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      @media (min-width: 700px) { .sheet { border-radius: 26px; } }
+      .sheet .hero { width: 100%; aspect-ratio: 16/10; object-fit: cover; background: var(--surface-alt); }
+      .sheet .inner { padding: 16px 18px 0; }
+      .sheet h2 { font-size: 1.5rem; line-height: 1.2; }
+      .sheet h3 { font-size: 1.12rem; margin: 20px 0 8px; }
+      .close-row { display: flex; justify-content: flex-end; padding: 10px 12px 0; }
+      .ing-list, .step-list { margin: 0; padding-left: 1.3em; line-height: 1.55; }
+      .ing-list li, .step-list li { margin: 4px 0; }
+      .daypick { display: grid; gap: 8px; margin-top: 12px; }
+      .daypick button {
+        border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 16px;
+        padding: 12px 14px; text-align: left; font-weight: 600; display: flex; justify-content: space-between; gap: 10px;
+      }
+      .toast {
+        position: fixed; left: 50%; transform: translateX(-50%); z-index: 80;
+        bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        background: var(--accent); color: var(--on-accent); font-weight: 700;
+        padding: 12px 18px; border-radius: 22px; box-shadow: 0 6px 24px rgba(0,0,0,.25); line-height: 1.4;
+        max-width: min(92vw, 520px); text-align: center;
+      }
+      .spinner {
+        width: 34px; height: 34px; border-radius: 999px; margin: 26px auto;
+        border: 4px solid var(--surface-alt); border-top-color: var(--green);
+        animation: spin .8s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+      .section-title { font-size: 1.3rem; margin: 22px 0 10px; }
+      .section-title svg, h2 svg, h3 svg { width: 22px; height: 22px; vertical-align: -3px; }
+      .have svg, .miss svg { width: 17px; height: 17px; vertical-align: -3px; }
+      .source-links { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+      .source-links a {
+        background: var(--surface); border: 1px solid var(--border); color: var(--text); text-decoration: none;
+        border-radius: 999px; padding: 9px 14px; font-weight: 700; font-size: .92rem;
+        display: inline-flex; align-items: center; gap: 6px; min-height: 2.5rem;
+      }
+      .source-links svg { width: 14px; height: 14px; color: var(--dim); }
+      .miss { background: var(--tomato-soft); border-radius: 14px; padding: 10px 13px; margin-top: 10px; font-size: .94rem; line-height: 1.5; }
+      .have { background: var(--green-soft); border-radius: 14px; padding: 10px 13px; margin-top: 10px; font-size: .94rem; }
+    </style>
+  </head>
+  <body>
+    <nav class="tabs" aria-label="Huvudmeny"><div class="tabs-inner" id="tabs"></div></nav>
+    <main class="wrap" id="app"></main>
+    <div id="overlay-root"></div>
+    <div id="toast-root" aria-live="polite"></div>
+    <script>
+"use strict";
+/* Middagsapp – fristående HTML-version. Allt sparas i webbläsaren (localStorage).
+   Nätrecept hämtas direkt från Tasteline, Zeinas Kitchen och Skapa Recept,
+   vars öppna API:er tillåter hämtning från webbläsaren. ICA, Arla, Köket,
+   Mathem, Vi matlagning och Metro Mode blockerar sådan hämtning, så för dem
+   erbjuds sök-länkar som öppnas hos respektive sajt. */
+
+// ---------- Ikoner (inline SVG) ----------
+var ICONS = {
+  calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  chef: '<path d="M6 13.9A4 4 0 0 1 7.4 6a5.5 5.5 0 0 1 9.2 0A4 4 0 0 1 18 13.9V21H6Z"/><path d="M6 17h12"/>',
+  fridge: '<path d="M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M4 10h16M8 6v2M8 13v3"/>',
+  dices: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.4" fill="currentColor" stroke="none"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M16 15.2c2.6.3 4.7 1.9 5.4 4.8"/>',
+  star: '<path d="m12 3 2.7 5.6 6.1.8-4.4 4.2 1.1 6L12 16.7l-5.5 2.9 1.1-6L3.2 9.4l6.1-.8Z"/>',
+  heart: '<path d="M12 20.5C6 16.5 3 13.3 3 9.6 3 6.8 5.1 4.5 7.8 4.5c1.7 0 3.3.9 4.2 2.3.9-1.4 2.5-2.3 4.2-2.3 2.7 0 4.8 2.3 4.8 5.1 0 3.7-3 6.9-9 10.9Z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  check: '<path d="m4 12.5 5 5L20 6.5"/>',
+  chevL: '<path d="m14.5 5.5-6 6.5 6 6.5"/>',
+  chevR: '<path d="m9.5 5.5 6 6.5-6 6.5"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  share: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4M8.2 13.2l7.6 4"/>',
+  external: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M19 13.5V19a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 19V7A1.5 1.5 0 0 1 5.5 5.5H11"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+  pencil: '<path d="M16.5 4.5 19.5 7.5 8 19l-4 1 1-4Z"/>',
+  basket: '<path d="m5 8 4-5M19 8l-4-5M3 8h18l-1.6 11a2 2 0 0 1-2 1.7H6.6a2 2 0 0 1-2-1.7Z"/><path d="M9 12v5M15 12v5"/>',
+  sparkles: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M19 15.5l.8 2.2 2.2.8-2.2.8L19 21.5l-.8-2.2-2.2-.8 2.2-.8Z"/>',
+  home: '<path d="m3.5 11 8.5-7.5L20.5 11"/><path d="M5.5 9.5V20h13V9.5"/>',
+  link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'
+};
+function icon(name) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || "") + "</svg>";
+}
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function stripHtml(html) {
+  // DOMParser ger ett inert dokument: inga resurser laddas och inga
+  // händelsehanterare körs, till skillnad från innerHTML på ett element.
+  var doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+  return (doc.body.textContent || "").replace(/\s+/g, " ").trim();
+}
+function decodeEntities(s) { return stripHtml(s); }
+
+// ---------- Lagring ----------
+var LS_KEY = "middagsapp-html-v1";
+var DB = { recipes: [], plan: {}, pantry: [], checks: {} };
+try {
+  var raw = localStorage.getItem(LS_KEY);
+  if (raw) { var parsed = JSON.parse(raw); if (parsed && typeof parsed === "object") DB = Object.assign(DB, parsed); }
+} catch (e) { /* privat läge e.d. – appen fungerar ändå under sessionen */ }
+function save() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); } catch (e) { /* ignorera */ }
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+// ---------- Datum ----------
+var DAY_NAMES = ["Måndag", "Tisdag", "Onsdag", "Torsdag", "Fredag", "Lördag", "Söndag"];
+function isoLocal(d) {
+  function p(n) { return String(n).padStart(2, "0"); }
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+function mondayOf(offsetWeeks) {
+  var now = new Date();
+  var d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + offsetWeeks * 7);
+  return d;
+}
+function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function dateLabel(iso) {
+  return new Date(iso + "T12:00:00").toLocaleDateString("sv-SE", { day: "numeric", month: "short" });
+}
+function timeLabel(min) {
+  if (!min) return null;
+  if (min < 60) return min + " min";
+  var h = Math.floor(min / 60), m = min % 60;
+  return m ? h + " tim " + m + " min" : h + " tim";
+}
+function ratingLabel(r) {
+  if (!r || !r.ratingValue || !r.ratingCount) return null;
+  var v = Number(r.ratingValue).toLocaleString("sv-SE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return v + " · " + Number(r.ratingCount).toLocaleString("sv-SE") + " röster";
+}
+function sourceLabel(r) {
+  if (r.sourceType === "instagram") return "Från Instagram";
+  if (r.sourceType === "natet") return r.sourceName ? "Från " + r.sourceName : "Från nätet";
+  return "Eget recept";
+}
+
+// ---------- Filter ----------
+var PROTEIN_OPTIONS = [
+  { id: "kyckling", label: "Kyckling", terms: ["kyckling"], search: "kyckling" },
+  { id: "notkott", label: "Nötkött", terms: ["nötkött", "biff", "oxfilé", "entrecôte", "entrecote", "rostbiff", "ryggbiff"], search: "nötkött" },
+  { id: "flask", label: "Fläsk", terms: ["fläsk", "kotlett", "bacon", "skinka", "revben"], search: "fläsk" },
+  { id: "fisk", label: "Fisk", terms: ["fisk", "lax", "torsk", "kolja", "sej", "abborre", "gös", "makrill", "tonfisk", "sill"], search: "fisk" },
+  { id: "skaldjur", label: "Skaldjur", terms: ["räkor", "räka", "musslor", "mussla", "kräftor", "hummer", "krabba"], search: "räkor" },
+  { id: "vegetariskt", label: "Vegetariskt", terms: ["vegetarisk", "halloumi", "linser", "kikärter", "bönor", "tofu"], search: "vegetariskt", soft: true },
+  { id: "agg", label: "Ägg", terms: ["ägg", "omelett"], search: "ägg" }
+];
+var BASE_OPTIONS = [
+  { id: "ris", label: "Ris", terms: ["ris", "risotto"], search: "ris" },
+  { id: "potatis", label: "Potatis", terms: ["potatis", "pommes"], search: "potatis" },
+  { id: "pasta", label: "Pasta", terms: ["pasta", "spaghetti", "penne", "tagliatelle", "fusilli", "rigatoni", "makaroner", "fettuccine", "linguine", "pappardelle", "farfalle", "lasagne"], search: "pasta" },
+  { id: "nudlar", label: "Nudlar", terms: ["nudlar", "ramen", "udon", "soba"], search: "nudlar" },
+  { id: "brod", label: "Bröd/tortilla", terms: ["bröd", "tortilla", "taco", "wrap", "burgare", "pitabröd"], search: "tortilla" },
+  { id: "sallad", label: "Sallad", terms: ["sallad"], search: "sallad" }
+];
+var CUISINE_OPTIONS = [
+  { id: "asiatiskt", label: "Asiatiskt", terms: ["asiatisk", "wok", "soja", "sesam", "ingefära", "thai", "teriyaki"], search: "asiatiskt" },
+  { id: "svenskt", label: "Svenskt", terms: ["svensk", "husmanskost", "köttbullar", "pyttipanna", "falukorv"], search: "svenskt" },
+  { id: "italienskt", label: "Italienskt", terms: ["italiensk", "parmesan", "mozzarella", "risotto", "pesto"], search: "italienskt" },
+  { id: "mexikanskt", label: "Mexikanskt", terms: ["mexikansk", "taco", "tortilla", "burrito", "nachos", "quesadilla"], search: "mexikanskt" },
+  { id: "indiskt", label: "Indiskt", terms: ["indisk", "masala", "naan", "tikka", "dal"], search: "indiskt" },
+  { id: "medelhavs", label: "Medelhavs", terms: ["medelhav", "fetaost", "oliver", "halloumi", "tzatziki"], search: "medelhavs" },
+  { id: "amerikanskt", label: "Amerikanskt", terms: ["amerikansk", "burgare", "bbq", "mac and cheese"], search: "amerikanskt" }
+];
+var FILTER_GROUPS = [
+  { key: "protein", title: "Protein", options: PROTEIN_OPTIONS },
+  { key: "base", title: "Tillbehör/bas", options: BASE_OPTIONS },
+  { key: "cuisine", title: "Kök", options: CUISINE_OPTIONS }
+];
+function emptyFilters() { return { protein: [], base: [], cuisine: [] }; }
+function filterOption(group, id) {
+  var g = FILTER_GROUPS.filter(function (x) { return x.key === group; })[0];
+  return g ? g.options.filter(function (o) { return o.id === id; })[0] : null;
+}
+function activeFilterLabels(f) {
+  var out = [];
+  FILTER_GROUPS.forEach(function (g) {
+    f[g.key].forEach(function (id) { var o = filterOption(g.key, id); if (o) out.push(o.label); });
+  });
+  return out;
+}
+// ---------- Textmatchning / relevans ----------
+var COMPOUND_STEMS = ["kyckling", "köttfärs", "pasta", "ris", "potatis", "sås", "gryta", "soppa",
+  "sallad", "curry", "wok", "gratäng", "lax", "fisk", "räkor", "nudlar", "taco", "pizza",
+  "burgare", "fläsk", "biff", "omelett", "paj", "lasagne", "risotto", "burrito"];
+var SYNONYMS = {
+  pasta: ["pasta", "spaghetti", "penne", "tagliatelle", "fusilli", "rigatoni", "makaroner", "fettuccine", "linguine", "pappardelle", "farfalle"],
+  ris: ["ris", "risotto"],
+  köttfärs: ["köttfärs", "nötfärs", "blandfärs", "fläskfärs", "kycklingfärs"],
+  fisk: ["fisk", "lax", "torsk", "kolja", "sej", "gös", "makrill", "tonfisk"],
+  räkor: ["räkor", "räka"],
+  potatis: ["potatis", "pommes"],
+  nudlar: ["nudlar", "ramen", "udon", "soba"]
+};
+var MATCH_BLACKLIST = { pasta: ["currypasta", "tomatpasta", "pastavatten", "pastasås"], ris: ["krispig", "krispsallad"] };
+function tokensOf(text) {
+  return String(text || "").toLowerCase().split(/[^a-zåäöé0-9]+/).filter(Boolean);
+}
+function termMatchesTokens(term, tokens) {
+  var t = term.toLowerCase();
+  var alts = SYNONYMS[t] || [t];
+  var blacklist = MATCH_BLACKLIST[t] || [];
+  return tokens.some(function (tok) {
+    if (blacklist.indexOf(tok) >= 0) return false;
+    return alts.some(function (a) {
+      if (a.indexOf(" ") >= 0) return false;
+      return tok === a || tok.indexOf(a) === 0 || (a.length >= 3 && tok.slice(-a.length) === a);
+    });
+  });
+}
+function splitCompound(word) {
+  var w = word.toLowerCase();
+  if (w.length < 7) return [w];
+  for (var i = 0; i < COMPOUND_STEMS.length; i++) {
+    var a = COMPOUND_STEMS[i];
+    if (w.indexOf(a) === 0 && w.length > a.length + 2) {
+      var rest = w.slice(a.length);
+      for (var j = 0; j < COMPOUND_STEMS.length; j++) {
+        if (rest === COMPOUND_STEMS[j] || rest.indexOf(COMPOUND_STEMS[j]) === 0) return [a, COMPOUND_STEMS[j]];
+      }
+    }
+    if (w.slice(-a.length) === a && w.length > a.length + 2) {
+      var head = w.slice(0, w.length - a.length);
+      for (var k = 0; k < COMPOUND_STEMS.length; k++) {
+        if (head === COMPOUND_STEMS[k]) return [head, a];
+      }
+    }
+  }
+  return [w];
+}
+var STOP_WORDS = ["recept", "middag", "med", "och", "till", "enkel", "enkelt", "snabb", "snabbt", "god", "gott", "krämig", "krämigt", "i", "på", "av"];
+function queryTerms(freeText) {
+  var words = tokensOf(freeText).filter(function (w) { return STOP_WORDS.indexOf(w) < 0; });
+  var terms = [];
+  words.forEach(function (w) {
+    splitCompound(w).forEach(function (t) { if (terms.indexOf(t) < 0) terms.push(t); });
+  });
+  return terms;
+}
+// Krav: varje fritextterm, något protein (om valt, ej mjukt), något tillbehör (om valt).
+// Kök och vegetariskt styr bara ordningen.
+function relevance(draft, freeText, filters) {
+  var tokens = tokensOf(draft.title + " " + (draft.ingredients || []).join(" "));
+  var required = queryTerms(freeText).map(function (t) { return [t]; });
+  ["protein", "base"].forEach(function (group) {
+    var hard = filters[group].map(function (id) { return filterOption(group, id); })
+      .filter(function (o) { return o && !o.soft; });
+    if (hard.length) {
+      var terms = [];
+      hard.forEach(function (o) { terms = terms.concat(o.terms); });
+      required.push(terms);
+    }
+  });
+  var ok = required.every(function (alts) {
+    return alts.some(function (t) { return termMatchesTokens(t, tokens); });
+  });
+  var boost = 0;
+  filters.cuisine.forEach(function (id) {
+    var o = filterOption("cuisine", id);
+    if (o && o.terms.some(function (t) { return termMatchesTokens(t, tokens); })) boost += 2;
+  });
+  filters.protein.forEach(function (id) {
+    var o = filterOption("protein", id);
+    if (o && o.soft && o.terms.some(function (t) { return termMatchesTokens(t, tokens); })) boost += 2;
+  });
+  return { ok: ok, boost: boost };
+}
+
+// ---------- Ingrediensmatchning mot hemma-listan ----------
+var UNITS = ["g", "kg", "dl", "l", "ml", "msk", "tsk", "krm", "st", "styck", "förp", "förpackning",
+  "burk", "paket", "klyfta", "klyftor", "port", "portioner", "nypa", "knippe", "skiva", "skivor", "cm", "ca", "ungefär"];
+function ingredientName(line) {
+  var s = String(line || "").toLowerCase().replace(/\([^)]*\)/g, " ");
+  s = s.split(",")[0];
+  var toks = tokensOf(s).filter(function (t) {
+    return !/^[0-9]+$/.test(t) && UNITS.indexOf(t) < 0;
+  });
+  return toks.join(" ").trim();
+}
+function pantryMatch(line, pantry) {
+  var name = ingredientName(line);
+  if (!name) return true;
+  var nameToks = tokensOf(name);
+  return pantry.some(function (p) {
+    var pt = tokensOf(p.toLowerCase());
+    if (!pt.length) return false;
+    return pt.every(function (t) { return termMatchesTokens(t, nameToks); }) ||
+      nameToks.some(function (t) { return pt.indexOf(t) >= 0; });
+  });
+}
+function matchInfo(recipe, pantry) {
+  var ings = (recipe.ingredients || []).filter(function (l) { return ingredientName(l); });
+  var missing = [], have = 0;
+  ings.forEach(function (l) {
+    if (pantryMatch(l, pantry)) have++;
+    else missing.push(l);
+  });
+  return { total: ings.length, have: have, missing: missing,
+           score: ings.length ? have / ings.length : 0 };
+}
+
+// ---------- Hämtning ----------
+function fetchJson(url, timeoutMs) {
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 16000) : null;
+  return fetch(url, ctrl ? { signal: ctrl.signal } : undefined).then(function (res) {
+    if (timer) clearTimeout(timer);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.json();
+  }).catch(function (e) { if (timer) clearTimeout(timer); throw e; });
+}
+function fetchText(url, timeoutMs) {
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 20000) : null;
+  return fetch(url, ctrl ? { signal: ctrl.signal } : undefined).then(function (res) {
+    if (timer) clearTimeout(timer);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.text();
+  }).catch(function (e) { if (timer) clearTimeout(timer); throw e; });
+}
+
+// Innehålls-HTML → textrader
+function htmlToLines(html) {
+  var prepared = String(html || "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|li|div|h1|h2|h3|h4|tr)>/gi, "\n");
+  var doc = new DOMParser().parseFromString(prepared, "text/html");
+  return (doc.body.textContent || "").split("\n")
+    .map(function (l) { return l.replace(/\s+/g, " ").trim(); })
+    .filter(function (l) { return l.length > 0; });
+}
+function parseTimeFromText(text) {
+  var m = String(text || "").match(/(\d+)\s*(?:min|minuter)\b/i);
+  if (m) return parseInt(m[1], 10);
+  m = String(text || "").match(/(\d+(?:[.,]\d+)?)\s*(?:tim|timmar)\b/i);
+  if (m) return Math.round(parseFloat(m[1].replace(",", ".")) * 60);
+  return null;
+}
+function parseServingsFromText(text) {
+  var m = String(text || "").match(/(\d+)\s*(?:port|portioner)\b/i);
+  return m ? parseInt(m[1], 10) : null;
+}
+
+// ---------- Källa: Tasteline ----------
+var UNIT_SHORT = { gram: "g", kilogram: "kg", deciliter: "dl", liter: "l", milliliter: "ml",
+  matsked: "msk", tesked: "tsk", kryddmått: "krm", styck: "st", förpackning: "förp" };
+function tastelineDrafts(items) {
+  var ingIds = {}, unitIds = {}, mediaIds = {};
+  var drafts = items.map(function (it) {
+    var data = (it.meta && it.meta.tasteline_recipe_data) || {};
+    var rec = data.recipe || {};
+    var ings = Object.values(data.ingredients || {}).sort(function (a, b) { return a.order - b.order; });
+    ings.forEach(function (i) { ingIds[i.ingredientId] = 1; if (i.unitId) unitIds[i.unitId] = 1; });
+    var img = Object.values(data.images || {}).sort(function (a, b) { return a.order - b.order; })[0];
+    if (img && img.attachmentId) mediaIds[img.attachmentId] = 1;
+    var steps = Object.values(data.steps || {}).sort(function (a, b) { return a.order - b.order; })
+      .map(function (s) { return stripHtml(s.content); }).filter(Boolean);
+    var rating = rec.rating || {};
+    return {
+      _ings: ings, _mediaId: img ? img.attachmentId : null,
+      title: decodeEntities(it.title && it.title.rendered),
+      description: stripHtml(rec.description || ""),
+      ingredients: [], steps: steps,
+      timeMinutes: rec.totalDuration ? Math.round(rec.totalDuration / 60) : null,
+      servings: rec.portions ? parseInt(rec.portions, 10) : null,
+      sourceType: "natet", sourceName: "Tasteline", sourceUrl: it.link,
+      imageUrl: null,
+      ratingValue: rating.votes ? Number(rating.rating) : null,
+      ratingCount: rating.votes ? Number(rating.votes) : null
+    };
+  });
+  function batch(path, ids, fields) {
+    var list = Object.keys(ids);
+    if (!list.length) return Promise.resolve({});
+    var chunks = [];
+    for (var i = 0; i < list.length; i += 90) chunks.push(list.slice(i, i + 90));
+    return Promise.all(chunks.map(function (c) {
+      return fetchJson("https://www.tasteline.com/wp-json/wp/v2/" + path +
+        "?include=" + c.join(",") + "&per_page=100&_fields=" + fields).catch(function () { return []; });
+    })).then(function (parts) {
+      var map = {};
+      parts.forEach(function (arr) { (arr || []).forEach(function (x) { map[x.id] = x; }); });
+      return map;
+    });
+  }
+  return Promise.all([
+    batch("ingredient", ingIds, "id,name"),
+    batch("unit", unitIds, "id,title,slug"),
+    batch("media", mediaIds, "id,source_url,media_details")
+  ]).then(function (maps) {
+    var ingMap = maps[0], unitMap = maps[1], mediaMap = maps[2];
+    drafts.forEach(function (d) {
+      d.ingredients = d._ings.map(function (i) {
+        var name = ingMap[i.ingredientId] ? decodeEntities(ingMap[i.ingredientId].name) : "";
+        var unit = "";
+        if (i.unitId && unitMap[i.unitId]) {
+          var u = unitMap[i.unitId];
+          var uname = decodeEntities(u.title && u.title.rendered).toLowerCase();
+          unit = UNIT_SHORT[uname] || (u.slug && u.slug.length <= 5 ? u.slug : uname);
+        }
+        var parts = [i.quantity, unit, name.toLowerCase()].filter(Boolean).join(" ");
+        if (i.comment) parts += " " + stripHtml(i.comment);
+        return parts.trim();
+      }).filter(function (l) { return l.length > 1; });
+      var media = d._mediaId ? mediaMap[d._mediaId] : null;
+      if (media) {
+        var sizes = media.media_details && media.media_details.sizes;
+        d.imageUrl = (sizes && ((sizes.medium_large && sizes.medium_large.source_url) ||
+          (sizes.large && sizes.large.source_url) || (sizes.medium && sizes.medium.source_url))) || media.source_url;
+      }
+      delete d._ings; delete d._mediaId;
+    });
+    return drafts;
+  });
+}
+function searchTasteline(q, page) {
+  var url = "https://www.tasteline.com/wp-json/wp/v2/recipe?search=" + encodeURIComponent(q) +
+    "&per_page=24&page=" + page + "&_fields=id,title,link,meta";
+  return fetchJson(url).then(tastelineDrafts).catch(function () { return []; });
+}
+
+// ---------- Källa: Zeinas Kitchen ----------
+function parseZeinaPost(post) {
+  var title = decodeEntities(post.title && post.title.rendered);
+  if (/matsedel|veckomeny|tävling|giveaway/i.test(title)) return null;
+  var lines = htmlToLines(post.content && post.content.rendered);
+  var servings = null, ingredients = [], steps = [];
+  var start = -1, stepStart = -1;
+  for (var i = 0; i < lines.length; i++) {
+    if (start < 0 && /^\d+\s*(port|portioner)\b/i.test(lines[i])) { start = i; servings = parseServingsFromText(lines[i]); }
+    if (start < 0 && /^ingredienser:?$/i.test(lines[i])) start = i;
+    if (/^(gör så här|tillagning|instruktioner):?$/i.test(lines[i])) { stepStart = i; break; }
+  }
+  if (start >= 0) {
+    var end = stepStart >= 0 ? stepStart : lines.length;
+    for (var j = start + 1; j < end; j++) {
+      var l = lines[j];
+      if (l.length > 95) continue;
+      if (/^(reklam|annons|sponsrat)/i.test(l)) continue;
+      if (/^\d+\s*(port|portioner)\b/i.test(l)) { servings = servings || parseServingsFromText(l); continue; }
+      ingredients.push(l);
+    }
+  }
+  if (stepStart >= 0) {
+    for (var k = stepStart + 1; k < lines.length; k++) {
+      var s = lines[k].replace(/^\d+[.)]\s*/, "");
+      if (s.length < 12) continue;
+      if (/^(tips|servera gärna|smaklig|följ mig|reklam)/i.test(s) && steps.length) break;
+      steps.push(s);
+      if (steps.length >= 25) break;
+    }
+  }
+  if (ingredients.length < 3) return null;
+  return {
+    title: title,
+    description: stripHtml(post.excerpt && post.excerpt.rendered).replace(/\[…\]|…$/, "").trim(),
+    ingredients: ingredients, steps: steps,
+    timeMinutes: parseTimeFromText(title),
+    servings: servings,
+    sourceType: "natet", sourceName: "Zeinas Kitchen", sourceUrl: post.link,
+    imageUrl: post.jetpack_featured_media_url || null,
+    ratingValue: null, ratingCount: null
+  };
+}
+function searchZeina(q, page) {
+  var url = "https://zeinaskitchen.se/wp-json/wp/v2/posts?search=" + encodeURIComponent(q) +
+    "&per_page=24&page=" + page + "&_fields=id,title,link,excerpt,content,jetpack_featured_media_url";
+  return fetchJson(url).then(function (items) {
+    return (items || []).map(parseZeinaPost).filter(Boolean);
+  }).catch(function () { return []; });
+}
+
+// ---------- Källa: Skapa Recept ----------
+function parseSkapaPost(post) {
+  var title = decodeEntities(post.title && post.title.rendered);
+  var lines = htmlToLines(post.content && post.content.rendered);
+  var text = lines.join("\n");
+  var ingredients = [], steps = [], mode = "";
+  lines.forEach(function (l) {
+    var clean = l.replace(/^[•\-*]\s*/, "").trim();
+    if (/^ingredienser:?$/i.test(clean)) { mode = "ing"; return; }
+    if (/^gör så här:?$/i.test(clean)) { mode = "step"; return; }
+    if (/^(du behöver|näringsvärde|tips|tillagningstid)/i.test(clean)) { if (mode === "ing") mode = ""; return; }
+    if (mode === "ing") { if (clean.length <= 95) ingredients.push(clean); }
+    else if (mode === "step") {
+      if (/^\d+[.)]\s/.test(clean)) steps.push(clean.replace(/^\d+[.)]\s*/, ""));
+      else if (steps.length && clean.length > 3) steps[steps.length - 1] += " " + clean;
+    }
+  });
+  if (ingredients.length < 3) return null;
+  var media = post._embedded && post._embedded["wp:featuredmedia"] && post._embedded["wp:featuredmedia"][0];
+  var img = null;
+  if (media) {
+    var sizes = media.media_details && media.media_details.sizes;
+    img = (sizes && ((sizes.medium_large && sizes.medium_large.source_url) ||
+      (sizes.large && sizes.large.source_url) || (sizes.medium && sizes.medium.source_url))) || media.source_url;
+  }
+  var timeM = text.match(/tillagningstid:?\s*(\d+)\s*min/i);
+  return {
+    title: title,
+    description: stripHtml(post.excerpt && post.excerpt.rendered).replace(/\[…\]|…$/, "").trim(),
+    ingredients: ingredients, steps: steps,
+    timeMinutes: timeM ? parseInt(timeM[1], 10) : null,
+    servings: parseServingsFromText(text),
+    sourceType: "natet", sourceName: "Skapa Recept", sourceUrl: post.link,
+    imageUrl: img, ratingValue: null, ratingCount: null
+  };
+}
+function searchSkapa(q, page) {
+  var url = "https://www.skaparecept.se/wp-json/wp/v2/recipe?search=" + encodeURIComponent(q) +
+    "&per_page=24&page=" + page + "&_embed=1&_fields=id,title,link,excerpt,content,_links,_embedded";
+  return fetchJson(url).then(function (items) {
+    return (items || []).map(parseSkapaPost).filter(Boolean);
+  }).catch(function () { return []; });
+}
+
+var WEB_SOURCES = [
+  { name: "Tasteline", known: true, search: searchTasteline },
+  { name: "Zeinas Kitchen", known: true, search: searchZeina },
+  { name: "Skapa Recept", known: false, search: searchSkapa }
+];
+// Kända källor som blockerar hämtning från webbläsaren – sök-länkar i stället.
+var LINK_SOURCES = [
+  { name: "ICA", url: function (q) { return "https://www.ica.se/recept/?q=" + encodeURIComponent(q); } },
+  { name: "Arla", url: function (q) { return "https://www.arla.se/recept/?q=" + encodeURIComponent(q); } },
+  { name: "Köket", url: function (q) { return "https://www.koket.se/recept?query=" + encodeURIComponent(q); } },
+  { name: "Mathem", url: function () { return "https://www.mathem.se/recept/"; } },
+  { name: "Vi matlagning", url: function () { return "https://www.vimatlagning.se/recept/"; } },
+  { name: "Metro Mode", url: function (q) { return "https://metromode.se/?s=" + encodeURIComponent(q); } }
+];
+
+// Sökvarianter: WordPress-sökningen kräver alla ord, så vi söker brett och
+// filtrerar relevansen själva (sökorden måste finnas i receptet).
+function searchQueries(freeText, filters) {
+  function termsOf(group) {
+    return filters[group].map(function (id) { var o = filterOption(group, id); return o ? o.search : ""; }).filter(Boolean);
+  }
+  var protein = termsOf("protein"), base = termsOf("base"), cuisine = termsOf("cuisine");
+  var free = (freeText || "").trim();
+  var variants = [
+    [free].concat(protein, base, cuisine).join(" "),
+    [free].concat(protein, base).join(" "),
+    [free].concat(protein).join(" "),
+    protein.concat(base).join(" "),
+    free,
+    protein.join(" "),
+    base.join(" ")
+  ].map(function (s) { return s.replace(/\s+/g, " ").trim(); }).filter(Boolean);
+  var seen = {}, out = [];
+  variants.forEach(function (v) { if (!seen[v]) { seen[v] = 1; out.push(v); } });
+  return out.slice(0, 4);
+}
+function webSearch(freeText, filters, page) {
+  var queries = searchQueries(freeText, filters);
+  if (!queries.length) queries = ["middag"];
+  var jobs = [];
+  WEB_SOURCES.forEach(function (src) {
+    queries.forEach(function (q) { jobs.push(src.search(q, page)); });
+  });
+  return Promise.all(jobs).then(function (parts) {
+    var byUrl = {}, all = [];
+    parts.forEach(function (list) {
+      (list || []).forEach(function (d) {
+        if (!d || !d.title || byUrl[d.sourceUrl]) return;
+        byUrl[d.sourceUrl] = 1;
+        var rel = relevance(d, freeText, filters);
+        d._boost = rel.boost + (d.sourceName === "Skapa Recept" ? 0 : 1);
+        if (rel.ok) all.push(d);
+      });
+    });
+    all.sort(function (a, b) {
+      if (b._boost !== a._boost) return b._boost - a._boost;
+      return (b.ratingCount || 0) - (a.ratingCount || 0);
+    });
+    return all;
+  });
+}
+// ---------- UI-tillstånd ----------
+var UI = {
+  tab: "matsedel", receptSub: "mina", weekOffset: 0,
+  filters: emptyFilters(), filterOpen: false,
+  freeText: "", webResults: [], webPage: 0, webLoading: false, webSearched: false, webHasMore: false,
+  random: null, randomLoading: false, randomError: "",
+  mineQuery: "", hemmaWeb: [], hemmaWebLoading: false, hemmaWebSearched: false
+};
+var appEl = document.getElementById("app");
+var overlayEl = document.getElementById("overlay-root");
+var toastTimer = null;
+function toast(msg) {
+  document.getElementById("toast-root").innerHTML = '<div class="toast" role="status">' + esc(msg) + "</div>";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { document.getElementById("toast-root").innerHTML = ""; }, 4200);
+}
+function recipeById(id) { return DB.recipes.filter(function (r) { return r.id === id; })[0] || null; }
+function isSavedDraft(d) {
+  return DB.recipes.some(function (r) { return d.sourceUrl && r.sourceUrl === d.sourceUrl; });
+}
+function saveDraft(d) {
+  var existing = DB.recipes.filter(function (r) { return d.sourceUrl && r.sourceUrl === d.sourceUrl; })[0];
+  if (existing) return existing;
+  var rec = Object.assign({}, d, { id: uid(), favorite: false, createdAt: Date.now() });
+  delete rec._boost;
+  DB.recipes.unshift(rec);
+  save();
+  return rec;
+}
+function copyText(text, doneMsg) {
+  function fallback() {
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); toast(doneMsg); }
+    catch (e) { toast("Kunde inte kopiera automatiskt."); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { toast(doneMsg); }, fallback);
+  } else fallback();
+}
+function shareText(title, text) {
+  if (navigator.share) {
+    navigator.share({ title: title, text: text }).catch(function (e) {
+      if (e && e.name === "AbortError") return;
+      copyText(text, "Delning gick inte – listan kopierades i stället.");
+    });
+  } else {
+    copyText(text, "Listan kopierades – klistra in den där du vill ha den.");
+  }
+}
+function copyShareButtons(kind, key) {
+  return '<div class="row" style="margin-top:10px">' +
+    '<button type="button" class="btn secondary small" data-action="copy-list" data-kind="' + kind + '" data-key="' + esc(key || "") + '">' + icon("copy") + "Kopiera</button>" +
+    '<button type="button" class="btn secondary small" data-action="share-list" data-kind="' + kind + '" data-key="' + esc(key || "") + '">' + icon("share") + "Dela</button></div>";
+}
+
+// ---------- Gemensamma kort ----------
+function metaHtml(r) {
+  var bits = [];
+  var t = timeLabel(r.timeMinutes);
+  if (t) bits.push("<span>" + icon("clock") + esc(t) + "</span>");
+  if (r.servings) bits.push("<span>" + icon("users") + esc(r.servings) + " port</span>");
+  var rating = ratingLabel(r);
+  if (rating) bits.push('<span class="rating">' + icon("star") + esc(rating) + "</span>");
+  bits.push("<span>" + esc(sourceLabel(r)) + "</span>");
+  return '<div class="meta">' + bits.join("") + "</div>";
+}
+function recipeCard(r, opts) {
+  opts = opts || {};
+  var key = opts.key;
+  var favBtn = opts.saved
+    ? '<button type="button" class="fav' + (r.favorite ? " on" : "") + '" data-action="toggle-fav" data-id="' + r.id + '" aria-label="' + (r.favorite ? "Ta bort favorit" : "Markera som favorit") + '">' + icon("heart") + "</button>"
+    : "";
+  var img = r.imageUrl
+    ? '<img src="' + esc(r.imageUrl) + '" alt="" loading="lazy" onerror="this.remove()">'
+    : '<div class="noimg">' + icon("chef") + "</div>";
+  var actions = "";
+  if (opts.saved) {
+    actions = '<button type="button" class="btn secondary small" data-action="open-recipe" data-id="' + r.id + '">Öppna</button>' +
+      '<button type="button" class="btn secondary small" data-action="plan-recipe" data-id="' + r.id + '">' + icon("calendar") + "Matsedel</button>";
+  } else {
+    actions = '<button type="button" class="btn secondary small" data-action="open-draft" data-key="' + esc(key) + '">Öppna receptet</button>' +
+      (isSavedDraft(r)
+        ? '<button type="button" class="btn secondary small" disabled>' + icon("check") + "Sparat</button>"
+        : '<button type="button" class="btn small" data-action="save-draft" data-key="' + esc(key) + '">Spara</button>') +
+      '<button type="button" class="btn secondary small" data-action="plan-draft" data-key="' + esc(key) + '">' + icon("calendar") + "Matsedel</button>";
+  }
+  var extra = opts.extra || "";
+  return '<article class="rcard"><div class="imgwrap">' + img + favBtn + '</div><div class="body">' +
+    "<h3>" + esc(r.title) + "</h3>" + metaHtml(r) + extra +
+    '<div class="actions">' + actions + "</div></div></article>";
+}
+// Register för utkast (nätrecept) som visas just nu, nyckel → draft
+var DRAFTS = {};
+function registerDrafts(list, prefix) {
+  return list.map(function (d, i) {
+    var key = prefix + i + "-" + (d.sourceUrl || d.title);
+    DRAFTS[key] = d;
+    return key;
+  });
+}
+
+// ---------- Slumpa ----------
+var RANDOM_THEMES = ["kyckling", "pasta", "vegetariskt", "fisk", "gryta", "taco", "lax", "köttfärs",
+  "soppa", "wok", "gratäng", "sallad", "nudlar", "curry", "potatis", "räkor", "halloumi", "fläskfilé"];
+function slumpaStrip() {
+  var html = '<section class="slumpa"><h2>Vet du inte vad du ska äta?</h2>' +
+    '<button type="button" class="btn" data-action="slumpa" ' + (UI.randomLoading ? "disabled" : "") + ">" +
+    icon("dices") + (UI.randomLoading ? "Slumpar…" : "Slumpa recept") + "</button></section>";
+  if (UI.randomError) html += '<p class="note" style="margin-top:10px">' + esc(UI.randomError) + "</p>";
+  if (UI.random) {
+    var d = UI.random;
+    DRAFTS["random"] = d;
+    html += '<article class="card" style="margin-top:12px;padding:0;overflow:hidden">' +
+      (d.imageUrl ? '<img src="' + esc(d.imageUrl) + '" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover" onerror="this.remove()">' : "") +
+      '<div style="padding:14px 16px 16px"><h3 style="font-size:1.25rem">' + esc(d.title) + "</h3>" +
+      '<div style="margin-top:5px">' + metaHtml(d) + "</div>" +
+      '<div class="row" style="margin-top:12px">' +
+      '<button type="button" class="btn small" data-action="open-draft" data-key="random">Öppna receptet</button>' +
+      (isSavedDraft(d)
+        ? '<button type="button" class="btn secondary small" disabled>' + icon("check") + "Sparat</button>"
+        : '<button type="button" class="btn secondary small" data-action="save-draft" data-key="random">Spara receptet</button>') +
+      '<button type="button" class="btn secondary small" data-action="plan-draft" data-key="random">' + icon("calendar") + "Lägg i matsedeln</button>" +
+      '<button type="button" class="btn marigold small" data-action="slumpa">' + icon("dices") + "Slumpa igen</button>" +
+      "</div></div></article>";
+  }
+  return html;
+}
+function doSlumpa() {
+  if (UI.randomLoading) return;
+  UI.randomLoading = true; UI.randomError = "";
+  render();
+  var prev = UI.random;
+  var hasFilters = activeFilterLabels(UI.filters).length > 0 || UI.freeText.trim();
+  var theme = hasFilters ? UI.freeText : RANDOM_THEMES[Math.floor(Math.random() * RANDOM_THEMES.length)];
+  var page = 1 + Math.floor(Math.random() * 2);
+  webSearch(theme, hasFilters ? UI.filters : emptyFilters(), page).then(function (results) {
+    if (!results.length && page > 1) return webSearch(theme, hasFilters ? UI.filters : emptyFilters(), 1);
+    return results;
+  }).then(function (results) {
+    UI.randomLoading = false;
+    if (!results.length) {
+      UI.randomError = "Hittade inget recept att slumpa fram just nu. Försök igen om en stund" +
+        (hasFilters ? ", eller rensa filtren." : ".");
+      render(); return;
+    }
+    var pool = results.filter(function (d) {
+      return !prev || (d.sourceUrl !== prev.sourceUrl && d.sourceName !== prev.sourceName);
+    });
+    if (!pool.length) pool = results.filter(function (d) { return !prev || d.sourceUrl !== prev.sourceUrl; });
+    if (!pool.length) pool = results;
+    UI.random = pool[Math.floor(Math.random() * pool.length)];
+    render();
+    var el = document.querySelector(".slumpa");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }).catch(function () {
+    UI.randomLoading = false;
+    UI.randomError = "Kunde inte hämta recept just nu. Kolla uppkopplingen och försök igen.";
+    render();
+  });
+}
+
+// ---------- Matsedel + inköpslista ----------
+function weekDates(offset) {
+  var mon = mondayOf(offset);
+  return [0, 1, 2, 3, 4, 5, 6].map(function (i) { return isoLocal(addDays(mon, i)); });
+}
+function shoppingItems(offset) {
+  var groups = {}, order = [];
+  weekDates(offset).forEach(function (iso) {
+    var entry = DB.plan[iso];
+    if (!entry || !entry.recipeId) return;
+    var rec = recipeById(entry.recipeId);
+    if (!rec) return;
+    (rec.ingredients || []).forEach(function (line) {
+      if (DB.pantry.length && pantryMatch(line, DB.pantry)) return;
+      var name = ingredientName(line) || line.toLowerCase();
+      if (!groups[name]) { groups[name] = { name: name, lines: [] }; order.push(name); }
+      if (groups[name].lines.indexOf(line) < 0) groups[name].lines.push(line);
+    });
+  });
+  return order.map(function (n) { return groups[n]; });
+}
+function shoppingText(offset) {
+  var checks = DB.checks[weekDates(offset)[0]] || {};
+  var items = shoppingItems(offset).filter(function (it) { return !checks[it.name]; });
+  var lines = ["Inköpslista"];
+  items.forEach(function (it) {
+    it.lines.forEach(function (l) { lines.push("- " + l); });
+  });
+  return lines.join("\n");
+}
+function renderMatsedel() {
+  var dates = weekDates(UI.weekOffset);
+  var today = isoLocal(new Date());
+  var mon = new Date(dates[0] + "T12:00:00"), sun = new Date(dates[6] + "T12:00:00");
+  var thu = addDays(mon, 3);
+  var jan1 = new Date(thu.getFullYear(), 0, 1);
+  var weekNo = Math.ceil((((thu - jan1) / 86400000) + 1) / 7);
+  var range = mon.toLocaleDateString("sv-SE", { day: "numeric", month: "short" }) + " – " +
+    sun.toLocaleDateString("sv-SE", { day: "numeric", month: "short" });
+  var html = slumpaStrip();
+  html += '<div class="week-head">' +
+    '<button type="button" class="icon-btn" data-action="week-prev" aria-label="Föregående vecka">' + icon("chevL") + "</button>" +
+    "<h2>Vecka " + weekNo + ' <span class="muted" style="font-size:.95rem;font-weight:600">' + esc(range) + "</span></h2>" +
+    '<button type="button" class="icon-btn" data-action="week-next" aria-label="Nästa vecka">' + icon("chevR") + "</button></div>";
+  if (UI.weekOffset !== 0) {
+    html += '<p style="text-align:center;margin:0 0 10px"><button type="button" class="btn secondary small" data-action="week-today">Till den här veckan</button></p>';
+  }
+  html += '<div class="days">';
+  dates.forEach(function (iso, i) {
+    var entry = DB.plan[iso];
+    var rec = entry && entry.recipeId ? recipeById(entry.recipeId) : null;
+    var meal, img = "";
+    if (rec) {
+      meal = '<div class="meal">' + esc(rec.title) + "</div>" + metaHtml(rec);
+      img = rec.imageUrl ? '<img src="' + esc(rec.imageUrl) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<div class=noimg></div>\'">'
+                         : '<div class="noimg"></div>';
+    } else if (entry && entry.freeText) {
+      meal = '<div class="meal">' + esc(entry.freeText) + "</div>";
+      img = '<div class="noimg"></div>';
+    } else {
+      meal = '<div class="empty">Ingen middag planerad – tryck för att lägga till</div>';
+      img = '<div class="noimg"></div>';
+    }
+    html += '<button type="button" class="card day' + (iso === today ? " today" : "") + '" data-action="open-day" data-date="' + iso + '">' +
+      img + '<div class="grow"><div class="dow">' + DAY_NAMES[i] +
+      (iso === today ? ' <span style="color:var(--tomato);font-size:.85rem">· idag</span>' : "") +
+      '</div><div class="date">' + esc(dateLabel(iso)) + "</div>" + meal + "</div>" +
+      '<span class="muted">' + icon("chevR") + "</span></button>";
+  });
+  html += "</div>";
+
+  var items = shoppingItems(UI.weekOffset);
+  var checks = DB.checks[dates[0]] || {};
+  html += '<h2 class="section-title">' + icon("basket") + " Inköpslista</h2>";
+  if (!items.length) {
+    html += '<div class="card empty-state">' + icon("basket") +
+      "<h3>Inget att handla än</h3><p>Lägg recept i matsedeln så samlas ingredienserna här" +
+      (DB.pantry.length ? " – det du redan har hemma räknas bort." : ".") + "</p></div>";
+  } else {
+    html += '<section class="card">';
+    items.forEach(function (it) {
+      var done = !!checks[it.name];
+      html += '<div class="shop-item"><label><input type="checkbox" data-action-change="shop-check" data-name="' + esc(it.name) + '"' +
+        (done ? " checked" : "") + '><span class="' + (done ? "done" : "") + '">' +
+        it.lines.map(esc).join("<br>") + "</span></label></div>";
+    });
+    html += copyShareButtons("shopping", "") + "</section>";
+  }
+  return html;
+}
+// ---------- Recept: filterpanel ----------
+function filterPanelHtml() {
+  var active = activeFilterLabels(UI.filters);
+  var html = '<section class="card" style="margin-top:12px" aria-label="Filter">' +
+    '<div class="row"><h3 class="grow" style="font-size:1.15rem">Filtrera</h3>' +
+    (active.length ? '<button type="button" class="btn tomato small" data-action="clear-filters">' + icon("x") + "Rensa alla filter</button>" : "") +
+    '</div><p class="muted small-text" style="margin:4px 0 0">Kryssa i det du är sugen på – sökningen och slumpningen följer valen.</p>';
+  FILTER_GROUPS.forEach(function (g) {
+    html += '<p style="font-weight:700;margin:14px 0 7px">' + g.title + '</p><div class="row" style="gap:7px" role="group" aria-label="' + g.title + '">';
+    g.options.forEach(function (o) {
+      var sel = UI.filters[g.key].indexOf(o.id) >= 0;
+      html += '<button type="button" class="chip" aria-pressed="' + sel + '" data-action="toggle-filter" data-group="' + g.key + '" data-id="' + o.id + '">' +
+        (sel ? icon("check") : "") + esc(o.label) + "</button>";
+    });
+    html += "</div>";
+  });
+  if (active.length) {
+    html += '<p class="note" style="margin:14px 0 0" role="status">Aktiva filter: ' + esc(active.join(" · ")) + "</p>";
+  }
+  return html + "</section>";
+}
+function linkSourcesHtml(query) {
+  var q = (query || "").trim() || activeFilterLabels(UI.filters).join(" ") || "middag";
+  return '<div class="source-links">' + LINK_SOURCES.map(function (s) {
+    return '<a href="' + esc(s.url(q)) + '" target="_blank" rel="noopener">Sök hos ' + esc(s.name) + icon("external") + "</a>";
+  }).join("") + "</div>";
+}
+var QUICK_SEARCHES = ["Kycklingpasta", "Taco", "Lax", "Köttfärssås", "Vegetariskt", "Kycklinggryta", "Pasta", "Soppa"];
+function renderHitta() {
+  var active = activeFilterLabels(UI.filters);
+  var html = '<div style="margin-top:14px">' + slumpaStrip() + "</div>";
+  html += '<form class="searchrow" id="web-search-form" role="search">' +
+    '<input class="input grow" id="web-q" type="search" placeholder="Sök recept, t.ex. kycklingpasta" value="' + esc(UI.freeText) + '" aria-label="Sök recept på nätet">' +
+    '<button type="submit" class="btn">' + icon("search") + "Sök</button>" +
+    '<button type="button" class="btn ' + (UI.filterOpen || active.length ? "marigold" : "secondary") + '" data-action="toggle-filter-panel" aria-expanded="' + UI.filterOpen + '">Filter' +
+    (active.length ? " (" + active.length + ")" : "") + "</button></form>";
+  if (UI.filterOpen) html += filterPanelHtml();
+  else if (active.length) html += '<p class="note" style="margin-top:12px">Aktiva filter: ' + esc(active.join(" · ")) + "</p>";
+
+  html += '<p class="muted small-text" style="margin:14px 2px 0;line-height:1.55">I HTML-versionen hämtas recept direkt från ' +
+    "<strong>Tasteline</strong>, <strong>Zeinas Kitchen</strong> och <strong>Skapa Recept</strong>. " +
+    "ICA, Arla, Köket, Mathem, Vi matlagning och Metro Mode blockerar hämtning från webbläsaren, " +
+    "så för dem öppnas sökningen hos respektive sajt i stället. Betyg och röster visas där källan anger det.</p>";
+  html += linkSourcesHtml(UI.freeText);
+
+  if (UI.webLoading) {
+    html += '<div class="spinner" role="status" aria-label="Hämtar recept"></div><p style="text-align:center" class="muted">Hämtar recept…</p>';
+  } else if (!UI.webSearched) {
+    html += '<div class="card empty-state" style="margin-top:16px">' + icon("search") +
+      "<h3>Vad är du sugen på?</h3><p>Sök ovan, kryssa i filter – eller börja med något av det här:</p>" +
+      '<div class="row" style="justify-content:center;margin-top:12px">' +
+      QUICK_SEARCHES.map(function (q) {
+        return '<button type="button" class="chip" data-action="quick-search" data-q="' + esc(q) + '">' + esc(q) + "</button>";
+      }).join("") + "</div></div>";
+  } else if (!UI.webResults.length) {
+    html += '<div class="card empty-state" style="margin-top:16px">' + icon("search") +
+      "<h3>Inga träffar som matchar</h3><p>Prova ett annat sökord eller färre filter. Sökorden måste finnas i receptet, " +
+      "så irrelevanta träffar sorteras bort. Du kan också söka direkt hos ICA, Arla och de andra sajterna ovan.</p></div>";
+  } else {
+    var keys = registerDrafts(UI.webResults, "web");
+    html += '<p class="muted" style="margin:16px 2px 10px" role="status">' + UI.webResults.length + " recept</p>";
+    html += '<div class="grid">' + UI.webResults.map(function (d, i) {
+      return recipeCard(d, { key: keys[i] });
+    }).join("") + "</div>";
+    if (UI.webHasMore) {
+      html += '<p style="text-align:center;margin-top:18px"><button type="button" class="btn secondary" data-action="web-more">Visa fler recept</button></p>';
+    }
+  }
+  return html;
+}
+function doWebSearch(append) {
+  if (UI.webLoading) return;
+  UI.webLoading = true;
+  if (!append) { UI.webPage = 1; UI.webResults = []; }
+  else UI.webPage += 1;
+  render();
+  var page = UI.webPage;
+  webSearch(UI.freeText, UI.filters, page).then(function (results) {
+    UI.webLoading = false; UI.webSearched = true;
+    if (append) {
+      var seen = {};
+      UI.webResults.forEach(function (d) { seen[d.sourceUrl] = 1; });
+      var fresh = results.filter(function (d) { return !seen[d.sourceUrl]; });
+      UI.webResults = UI.webResults.concat(fresh);
+      UI.webHasMore = fresh.length >= 4;
+      if (!fresh.length) toast("Inga fler recept hittades.");
+    } else {
+      UI.webResults = results;
+      UI.webHasMore = results.length >= 8;
+    }
+    render();
+  }).catch(function () {
+    UI.webLoading = false; UI.webSearched = true;
+    toast("Kunde inte hämta recept just nu. Kolla uppkopplingen och försök igen.");
+    render();
+  });
+}
+
+// ---------- Recept: mina ----------
+function renderMina() {
+  var q = UI.mineQuery.trim().toLowerCase();
+  var list = DB.recipes.filter(function (r) {
+    if (!q) return true;
+    return (r.title + " " + (r.ingredients || []).join(" ")).toLowerCase().indexOf(q) >= 0;
+  }).slice().sort(function (a, b) {
+    if (!!b.favorite !== !!a.favorite) return b.favorite ? 1 : -1;
+    return (b.createdAt || 0) - (a.createdAt || 0);
+  });
+  var html = '<div class="searchrow"><input class="input grow" id="mine-q" type="search" placeholder="Sök bland dina recept" value="' +
+    esc(UI.mineQuery) + '" aria-label="Sök bland dina recept"></div>';
+  if (!DB.recipes.length) {
+    html += '<div class="card empty-state" style="margin-top:16px">' + icon("chef") +
+      "<h3>Inga sparade recept än</h3><p>Spara recept från nätet, lägg in ett från Instagram eller skriv ett eget – så samlas de här.</p>" +
+      '<div class="row" style="justify-content:center;margin-top:12px">' +
+      '<button type="button" class="btn" data-action="goto-sub" data-sub="hitta">Hitta på nätet</button>' +
+      '<button type="button" class="btn secondary" data-action="goto-sub" data-sub="lagg-till">Lägg till recept</button></div></div>';
+  } else if (!list.length) {
+    html += '<div class="card empty-state" style="margin-top:16px">' + icon("search") +
+      "<h3>Inget recept matchar ”" + esc(UI.mineQuery) + "”</h3></div>";
+  } else {
+    html += '<div class="grid" style="margin-top:16px">' + list.map(function (r) {
+      return recipeCard(r, { saved: true });
+    }).join("") + "</div>";
+  }
+  return html;
+}
+
+// ---------- Recept: lägg till / import ----------
+function renderLaggTill() {
+  return '<section class="card" style="margin-top:16px"><h3 style="font-size:1.2rem">Från Instagram</h3>' +
+    '<p class="muted small-text" style="line-height:1.55">Instagram går inte att läsa automatiskt utan inloggning. ' +
+    "Klistra in texten från inlägget (rubrik, ingredienser och gör så här) så tolkar appen den – " +
+    "du får alltid granska och ändra innan receptet sparas. Länken kan du lägga med så hittar du tillbaka till inlägget.</p>" +
+    '<label class="f" for="ig-link">Länk till inlägget (valfritt)</label>' +
+    '<input class="input" id="ig-link" type="url" inputmode="url" placeholder="https://www.instagram.com/p/…">' +
+    '<label class="f" for="ig-text">Text från inlägget</label>' +
+    '<textarea class="input" id="ig-text" placeholder="Klistra in recepttexten här…" style="min-height:160px"></textarea>' +
+    '<p style="margin:14px 0 0"><button type="button" class="btn" data-action="import-instagram">' + icon("sparkles") + "Tolka texten</button></p></section>" +
+
+    '<section class="card" style="margin-top:14px"><h3 style="font-size:1.2rem">Från en receptlänk</h3>' +
+    '<p class="muted small-text" style="line-height:1.55">Klistra in länken till ett recept. Tasteline, Zeinas Kitchen och Skapa Recept ' +
+    "läses direkt; andra sajter försöker appen läsa via en texttjänst, men det lyckas inte alltid – då får du klistra in texten i stället.</p>" +
+    '<label class="f" for="url-link">Receptlänk</label>' +
+    '<input class="input" id="url-link" type="url" inputmode="url" placeholder="https://…">' +
+    '<p style="margin:14px 0 0"><button type="button" class="btn" data-action="import-url">' + icon("link") + "Hämta receptet</button></p></section>" +
+
+    '<section class="card" style="margin-top:14px"><h3 style="font-size:1.2rem">Eget recept</h3>' +
+    '<p class="muted small-text">Skriv in ett recept från grunden.</p>' +
+    '<p style="margin:10px 0 0"><button type="button" class="btn secondary" data-action="new-recipe">' + icon("plus") + "Nytt recept</button></p></section>" +
+
+    '<p class="muted small-text" style="margin-top:16px;line-height:1.55">Allt du sparar – recept, matsedel och hemma-lista – ' +
+    "lagras i den här webbläsaren på den här enheten.</p>";
+}
+function renderRecept() {
+  var subs = [["mina", "Mina recept"], ["hitta", "Hitta på nätet"], ["lagg-till", "Lägg till"]];
+  var html = '<div class="subtabs" role="tablist" aria-label="Recept">' + subs.map(function (s) {
+    return '<button type="button" class="subtab" role="tab" aria-selected="' + (UI.receptSub === s[0]) +
+      '" data-action="goto-sub" data-sub="' + s[0] + '">' + s[1] + "</button>";
+  }).join("") + "</div>";
+  if (UI.receptSub === "hitta") html += renderHitta();
+  else if (UI.receptSub === "lagg-till") html += renderLaggTill();
+  else html += renderMina();
+  return html;
+}
+
+// ---------- Hemma ----------
+function missingHtml(recipe, key) {
+  if (!DB.pantry.length || !(recipe.ingredients || []).length) return "";
+  var info = matchInfo(recipe, DB.pantry);
+  if (!info.total) return "";
+  if (!info.missing.length) return '<div class="have">' + icon("check") + " Du har allt hemma till det här receptet.</div>";
+  var names = info.missing.map(function (l) { return ingredientName(l) || l; });
+  DRAFTS["miss-" + key] = { title: recipe.title, missing: names };
+  return '<div class="miss"><strong>Saknas:</strong> ' + esc(names.join(", ")) +
+    copyShareButtons("missing", key) + "</div>";
+}
+function renderHemma() {
+  var html = '<h2 class="section-title" style="margin-top:16px">Vad har du hemma?</h2>' +
+    '<p class="muted" style="margin:0 2px;line-height:1.55">Skriv in ingredienser du har hemma, en i taget. ' +
+    "Appen föreslår recept du kan laga och visar vad som saknas. Listan sparas i webbläsaren.</p>" +
+    '<form class="searchrow" id="pantry-form"><input class="input grow" id="pantry-input" type="text" ' +
+    'placeholder="T.ex. kyckling, ris, lök, grädde" aria-label="Lägg till ingrediens du har hemma" autocomplete="off">' +
+    '<button type="submit" class="btn">' + icon("plus") + "Lägg till</button></form>";
+  if (DB.pantry.length) {
+    html += '<div class="pantry">' + DB.pantry.map(function (p) {
+      return '<span class="pchip">' + esc(p) + '<button type="button" data-action="pantry-remove" data-name="' + esc(p) +
+        '" aria-label="Ta bort ' + esc(p) + '">' + icon("x") + "</button></span>";
+    }).join("") + "</div>";
+  }
+  if (!DB.pantry.length) {
+    html += '<div class="card empty-state" style="margin-top:16px">' + icon("fridge") +
+      "<h3>Tomt i skafferiet?</h3><p>Lägg till några saker du vet att du har hemma, så kommer förslagen direkt.</p></div>";
+    return html;
+  }
+  var saved = DB.recipes.map(function (r) { return { r: r, info: matchInfo(r, DB.pantry) }; })
+    .filter(function (x) { return x.info.total > 0; })
+    .sort(function (a, b) { return b.info.score - a.info.score || a.info.missing.length - b.info.missing.length; })
+    .slice(0, 12);
+  html += '<h2 class="section-title">Från dina recept</h2>';
+  if (!saved.length) {
+    html += '<div class="card empty-state">' + icon("chef") +
+      "<h3>Inga sparade recept att jämföra med än</h3><p>Spara några recept så rankas de här efter vad du har hemma.</p></div>";
+  } else {
+    html += '<div class="grid">' + saved.map(function (x) {
+      var extra = '<div class="small-text muted">' + x.info.have + " av " + x.info.total + " ingredienser hemma</div>" +
+        missingHtml(x.r, "saved-" + x.r.id);
+      return recipeCard(x.r, { saved: true, extra: extra });
+    }).join("") + "</div>";
+  }
+  html += '<h2 class="section-title">Förslag från nätet</h2>' +
+    '<p class="muted" style="margin:0 2px 10px;line-height:1.55">Söker recept utifrån det du har hemma och rankar dem efter hur mycket som redan finns.</p>' +
+    '<button type="button" class="btn" data-action="hemma-web" ' + (UI.hemmaWebLoading ? "disabled" : "") + ">" +
+    icon("search") + (UI.hemmaWebLoading ? "Söker…" : "Hitta recept på nätet") + "</button>";
+  if (UI.hemmaWebLoading) html += '<div class="spinner" role="status" aria-label="Söker recept"></div>';
+  else if (UI.hemmaWebSearched && !UI.hemmaWeb.length) {
+    html += '<div class="card empty-state" style="margin-top:14px">' + icon("search") +
+      "<h3>Inga förslag hittades</h3><p>Prova att lägga till fler ingredienser, eller sök direkt under Recept → Hitta på nätet.</p></div>";
+  } else if (UI.hemmaWeb.length) {
+    var keys = registerDrafts(UI.hemmaWeb, "hemma");
+    html += '<div class="grid" style="margin-top:14px">' + UI.hemmaWeb.map(function (d, i) {
+      var info = matchInfo(d, DB.pantry);
+      var extra = '<div class="small-text muted">' + info.have + " av " + info.total + " ingredienser hemma</div>" +
+        missingHtml(d, keys[i]);
+      return recipeCard(d, { key: keys[i], extra: extra });
+    }).join("") + "</div>";
+  }
+  return html;
+}
+function doHemmaWeb() {
+  if (UI.hemmaWebLoading) return;
+  UI.hemmaWebLoading = true;
+  render();
+  var mains = DB.pantry.slice(0, 4).join(" ");
+  var jobs = WEB_SOURCES.map(function (src) { return src.search(mains, 1); });
+  // En andra, smalare sökning på första ingrediensen ger fler kandidater.
+  if (DB.pantry.length > 1) {
+    WEB_SOURCES.forEach(function (src) { jobs.push(src.search(DB.pantry[0], 1)); });
+  }
+  Promise.all(jobs).then(function (parts) {
+    var byUrl = {}, all = [];
+    parts.forEach(function (list) {
+      (list || []).forEach(function (d) {
+        if (!d || byUrl[d.sourceUrl]) return;
+        byUrl[d.sourceUrl] = 1;
+        var info = matchInfo(d, DB.pantry);
+        if (info.total >= 3 && info.have >= 1) { d._score = info.score; d._missing = info.missing.length; all.push(d); }
+      });
+    });
+    all.sort(function (a, b) { return b._score - a._score || a._missing - b._missing; });
+    UI.hemmaWeb = all.slice(0, 18);
+    UI.hemmaWebLoading = false; UI.hemmaWebSearched = true;
+    render();
+  }).catch(function () {
+    UI.hemmaWebLoading = false; UI.hemmaWebSearched = true;
+    toast("Kunde inte hämta förslag just nu. Försök igen om en stund.");
+    render();
+  });
+}
+// ---------- Overlays: detalj, formulär, dagval ----------
+function closeOverlay() { overlayEl.innerHTML = ""; }
+function openSheet(html) {
+  overlayEl.innerHTML = '<div class="overlay" data-action="overlay-bg"><div class="sheet" role="dialog" aria-modal="true">' + html + "</div></div>";
+  var sheet = overlayEl.querySelector(".sheet");
+  if (sheet) sheet.scrollTop = 0;
+}
+function openDetail(recipe, opts) {
+  opts = opts || {};
+  var saved = !!recipe.id;
+  var key = opts.key || ("detail-" + (recipe.id || "draft"));
+  DRAFTS[key] = recipe;
+  var html = "";
+  if (recipe.imageUrl) html += '<img class="hero" src="' + esc(recipe.imageUrl) + '" alt="" onerror="this.remove()">';
+  html += '<div class="close-row"><button type="button" class="icon-btn" data-action="close-overlay" aria-label="Stäng">' + icon("x") + "</button></div>";
+  html += '<div class="inner"><h2>' + esc(recipe.title) + "</h2>" +
+    '<div style="margin-top:6px">' + metaHtml(recipe) + "</div>";
+  if (recipe.description) html += '<p style="line-height:1.55">' + esc(recipe.description) + "</p>";
+  html += '<div class="row" style="margin-top:12px">';
+  if (saved) {
+    html += '<button type="button" class="btn small" data-action="plan-recipe" data-id="' + recipe.id + '">' + icon("calendar") + "Lägg i matsedeln</button>" +
+      '<button type="button" class="btn secondary small" data-action="toggle-fav" data-id="' + recipe.id + '">' + icon("heart") + (recipe.favorite ? "Favorit" : "Markera favorit") + "</button>" +
+      '<button type="button" class="btn secondary small" data-action="edit-recipe" data-id="' + recipe.id + '">' + icon("pencil") + "Redigera</button>" +
+      '<button type="button" class="btn tomato small" data-action="delete-recipe" data-id="' + recipe.id + '">' + icon("trash") + "Ta bort</button>";
+  } else {
+    html += (isSavedDraft(recipe)
+      ? '<button type="button" class="btn secondary small" disabled>' + icon("check") + "Sparat</button>"
+      : '<button type="button" class="btn small" data-action="save-draft" data-key="' + esc(key) + '">Spara receptet</button>') +
+      '<button type="button" class="btn secondary small" data-action="plan-draft" data-key="' + esc(key) + '">' + icon("calendar") + "Lägg i matsedeln</button>";
+  }
+  if (recipe.sourceUrl) {
+    html += '<a class="btn secondary small" href="' + esc(recipe.sourceUrl) + '" target="_blank" rel="noopener">' +
+      icon("external") + "Öppna hos " + esc(recipe.sourceName || "källan") + "</a>";
+  }
+  html += "</div>";
+  if (DB.pantry.length && (recipe.ingredients || []).length) {
+    var info = matchInfo(recipe, DB.pantry);
+    if (info.total) {
+      html += "<h3>Saknas hemma</h3>" + (info.missing.length
+        ? missingHtml(recipe, key)
+        : '<div class="have">' + icon("check") + " Du har allt hemma till det här receptet.</div>");
+    }
+  }
+  if ((recipe.ingredients || []).length) {
+    html += "<h3>Ingredienser" + (recipe.servings ? ' <span class="muted" style="font-size:.9rem">(' + recipe.servings + " portioner)</span>" : "") + "</h3>" +
+      '<ul class="ing-list">' + recipe.ingredients.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>";
+  } else {
+    html += '<p class="note" style="margin-top:16px">Ingredienserna gick inte att läsa ut automatiskt. Öppna receptet hos källan för hela receptet.</p>';
+  }
+  if ((recipe.steps || []).length) {
+    html += "<h3>Gör så här</h3>" + '<ol class="step-list">' +
+      recipe.steps.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>";
+  }
+  html += "</div>";
+  openSheet(html);
+}
+function openForm(draft) {
+  var d = draft || { title: "", description: "", ingredients: [], steps: [], timeMinutes: null,
+    servings: null, sourceType: "egen", sourceUrl: null, sourceName: null, imageUrl: null };
+  DRAFTS["form"] = d;
+  var html = '<div class="close-row"><button type="button" class="icon-btn" data-action="close-overlay" aria-label="Stäng">' + icon("x") + "</button></div>" +
+    '<div class="inner"><h2>' + (d.id ? "Redigera recept" : "Granska receptet") + "</h2>" +
+    '<p class="muted small-text">Ändra det du vill – receptet sparas först när du trycker på Spara.</p>' +
+    '<form id="recipe-form">' +
+    '<label class="f" for="f-title">Rubrik</label><input class="input" id="f-title" required value="' + esc(d.title || "") + '">' +
+    '<label class="f" for="f-desc">Beskrivning</label><textarea class="input" id="f-desc" style="min-height:70px">' + esc(d.description || "") + "</textarea>" +
+    '<div class="row" style="align-items:flex-start"><div class="grow"><label class="f" for="f-time">Tid (minuter)</label>' +
+    '<input class="input" id="f-time" type="number" min="1" inputmode="numeric" value="' + (d.timeMinutes || "") + '"></div>' +
+    '<div class="grow"><label class="f" for="f-serv">Portioner</label>' +
+    '<input class="input" id="f-serv" type="number" min="1" inputmode="numeric" value="' + (d.servings || "") + '"></div></div>' +
+    '<label class="f" for="f-ing">Ingredienser (en per rad)</label><textarea class="input" id="f-ing" style="min-height:150px">' +
+    esc((d.ingredients || []).join("\n")) + "</textarea>" +
+    '<label class="f" for="f-steps">Gör så här (ett steg per rad)</label><textarea class="input" id="f-steps" style="min-height:150px">' +
+    esc((d.steps || []).join("\n")) + "</textarea>" +
+    '<label class="f" for="f-img">Bildlänk (valfritt)</label><input class="input" id="f-img" type="url" value="' + esc(d.imageUrl || "") + '">' +
+    '<div class="row" style="margin-top:18px"><button type="submit" class="btn">' + icon("check") + "Spara receptet</button>" +
+    '<button type="button" class="btn secondary" data-action="close-overlay">Avbryt</button></div></form></div>';
+  openSheet(html);
+}
+function openDayPicker(recipe, key) {
+  DRAFTS["plan"] = recipe;
+  var dates = weekDates(UI.weekOffset).concat(weekDates(UI.weekOffset + 1));
+  var today = isoLocal(new Date());
+  var html = '<div class="close-row"><button type="button" class="icon-btn" data-action="close-overlay" aria-label="Stäng">' + icon("x") + "</button></div>" +
+    '<div class="inner"><h2>Lägg i matsedeln</h2><p class="muted">”' + esc(recipe.title) + "” – vilken dag?</p>" +
+    '<div class="daypick">' + dates.map(function (iso, i) {
+      var entry = DB.plan[iso];
+      var rec = entry && entry.recipeId ? recipeById(entry.recipeId) : null;
+      var current = rec ? rec.title : (entry && entry.freeText ? entry.freeText : "");
+      return '<button type="button" data-action="plan-on-day" data-date="' + iso + '"><span>' +
+        DAY_NAMES[i % 7] + " " + esc(dateLabel(iso)) + (iso === today ? " · idag" : "") + "</span>" +
+        (current ? '<span class="muted small-text">' + esc(current) + "</span>" : "") + "</button>";
+    }).join("") + "</div></div>";
+  openSheet(html);
+}
+function openDayEditor(iso) {
+  var entry = DB.plan[iso] || {};
+  var dayName = DAY_NAMES[(new Date(iso + "T12:00:00").getDay() + 6) % 7];
+  var html = '<div class="close-row"><button type="button" class="icon-btn" data-action="close-overlay" aria-label="Stäng">' + icon("x") + "</button></div>" +
+    '<div class="inner"><h2>' + dayName + " " + esc(dateLabel(iso)) + "</h2>";
+  var rec = entry.recipeId ? recipeById(entry.recipeId) : null;
+  if (rec) {
+    html += '<p style="margin-top:10px"><strong>' + esc(rec.title) + '</strong></p><div class="row">' +
+      '<button type="button" class="btn secondary small" data-action="open-recipe" data-id="' + rec.id + '">Öppna receptet</button>' +
+      '<button type="button" class="btn tomato small" data-action="clear-day" data-date="' + iso + '">Ta bort från dagen</button></div>';
+  } else if (entry.freeText) {
+    html += '<p style="margin-top:10px"><strong>' + esc(entry.freeText) + '</strong></p>' +
+      '<button type="button" class="btn tomato small" data-action="clear-day" data-date="' + iso + '">Ta bort från dagen</button>';
+  }
+  html += '<h3>Välj ett sparat recept</h3>';
+  if (!DB.recipes.length) {
+    html += '<p class="muted">Du har inga sparade recept än. Hitta ett på nätet eller lägg till ett eget under Recept.</p>' +
+      '<button type="button" class="btn secondary small" data-action="goto-recept">Till Recept</button>';
+  } else {
+    html += '<div class="daypick">' + DB.recipes.slice(0, 40).map(function (r) {
+      return '<button type="button" data-action="set-day-recipe" data-date="' + iso + '" data-id="' + r.id + '"><span>' +
+        esc(r.title) + '</span><span class="muted small-text">' + esc(sourceLabel(r)) + "</span></button>";
+    }).join("") + "</div>";
+  }
+  html += '<h3>Eller skriv fritt</h3><form id="free-form" data-date="' + iso + '">' +
+    '<input class="input" id="free-input" type="text" placeholder="T.ex. rester, pizza ute, hos mamma…" value="' + esc(entry.freeText || "") + '">' +
+    '<p style="margin:12px 0 0"><button type="submit" class="btn">' + icon("check") + "Spara</button></p></form></div>";
+  openSheet(html);
+}
+
+// ---------- Import: text & länkar ----------
+function parseRecipeText(text, source) {
+  var lines = String(text || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+  var title = "", ingredients = [], steps = [], mode = "";
+  var clean = lines.map(function (l) { return l.replace(/^[-•*]\s*/, "").trim(); });
+  for (var i = 0; i < clean.length; i++) {
+    var l = clean[i];
+    if (/^#/.test(l)) continue;
+    if (/^\d+\s*(port|portioner)\b/i.test(l) || /^\d+\s*(min|minuter|tim|timmar)\b/i.test(l)) continue;
+    if (!title && l.length > 2 && !/^ingredienser/i.test(l)) { title = l.replace(/^[^\p{L}\p{N}]+/u, "").slice(0, 90); continue; }
+    if (/^ingredienser:?$/i.test(l)) { mode = "ing"; continue; }
+    if (/^(gör så här|instruktioner|tillagning|beredning):?$/i.test(l)) { mode = "step"; continue; }
+    if (mode === "ing") { ingredients.push(l); continue; }
+    if (mode === "step") { steps.push(l.replace(/^\d+[.)]\s*/, "")); continue; }
+    if (/^\d+\s*(g|kg|dl|l|ml|msk|tsk|krm|st|förp|burk)\b/i.test(l) || /^\d+\s+\p{L}/u.test(l) && l.length < 60) {
+      ingredients.push(l); continue;
+    }
+    if (/^\d+[.)]\s/.test(l)) { steps.push(l.replace(/^\d+[.)]\s*/, "")); mode = "step"; }
+  }
+  return {
+    title: title, description: "", ingredients: ingredients, steps: steps,
+    timeMinutes: parseTimeFromText(text), servings: parseServingsFromText(text),
+    sourceType: source.type, sourceUrl: source.url || null, sourceName: source.name || null,
+    imageUrl: null, ratingValue: null, ratingCount: null
+  };
+}
+function importFromUrl(url) {
+  var u;
+  try { u = new URL(url); } catch (e) { return Promise.reject(new Error("bad-url")); }
+  var host = u.hostname.replace(/^www\./, "");
+  var slug = u.pathname.split("/").filter(Boolean).pop();
+  if (/instagram\.com$/.test(host)) return Promise.reject(new Error("instagram"));
+  if (host === "zeinaskitchen.se" && slug) {
+    return fetchJson("https://zeinaskitchen.se/wp-json/wp/v2/posts?slug=" + encodeURIComponent(slug) +
+      "&_fields=id,title,link,excerpt,content,jetpack_featured_media_url").then(function (items) {
+      var d = items && items[0] ? parseZeinaPost(items[0]) : null;
+      if (!d) throw new Error("parse");
+      return d;
+    });
+  }
+  if (host === "tasteline.com" && slug) {
+    return fetchJson("https://www.tasteline.com/wp-json/wp/v2/recipe?slug=" + encodeURIComponent(slug) +
+      "&_fields=id,title,link,meta").then(tastelineDrafts).then(function (ds) {
+      if (!ds.length) throw new Error("parse");
+      return ds[0];
+    });
+  }
+  if (host === "skaparecept.se" && slug) {
+    return fetchJson("https://www.skaparecept.se/wp-json/wp/v2/recipe?slug=" + encodeURIComponent(slug) +
+      "&_embed=1&_fields=id,title,link,excerpt,content,_links,_embedded").then(function (items) {
+      var d = items && items[0] ? parseSkapaPost(items[0]) : null;
+      if (!d) throw new Error("parse");
+      return d;
+    });
+  }
+  // Andra sajter: försök läsa sidan som text via en offentlig texttjänst.
+  return fetchText("https://r.jina.ai/" + url, 30000).then(function (md) {
+    var titleM = md.match(/^Title:\s*(.+)$/m);
+    var body = md.replace(/^Title:.*$/m, "").replace(/^URL Source:.*$/m, "").replace(/^Markdown Content:$/m, "");
+    var imgM = body.match(/!\[[^\]]*\]\((https?:[^)\s]+)\)/);
+    var plain = body.replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/^#{1,6}\s*/gm, "").replace(/\*\*/g, "");
+    var d = parseRecipeText(plain, { type: "natet", url: url, name: host });
+    if (titleM) d.title = titleM[1].trim().slice(0, 90);
+    if (imgM) d.imageUrl = imgM[1];
+    if (d.ingredients.length < 3) throw new Error("parse");
+    return d;
+  });
+}
+// ---------- Render & händelser ----------
+var TABS = [["matsedel", "Matsedel", "calendar"], ["recept", "Recept", "chef"], ["hemma", "Hemma", "fridge"]];
+function render() {
+  document.getElementById("tabs").innerHTML = TABS.map(function (t) {
+    return '<button type="button" class="tab" role="tab" aria-selected="' + (UI.tab === t[0]) +
+      '" data-action="goto-tab" data-tab="' + t[0] + '">' + icon(t[2]) + t[1] + "</button>";
+  }).join("");
+  var scrollY = window.scrollY;
+  if (UI.tab === "matsedel") appEl.innerHTML = renderMatsedel();
+  else if (UI.tab === "recept") appEl.innerHTML = renderRecept();
+  else appEl.innerHTML = renderHemma();
+  bindForms();
+  window.scrollTo(0, scrollY);
+}
+function bindForms() {
+  var wf = document.getElementById("web-search-form");
+  if (wf) wf.addEventListener("submit", function (e) {
+    e.preventDefault();
+    UI.freeText = document.getElementById("web-q").value;
+    doWebSearch(false);
+  });
+  var pf = document.getElementById("pantry-form");
+  if (pf) pf.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var input = document.getElementById("pantry-input");
+    var added = 0;
+    input.value.split(",").forEach(function (part) {
+      var name = part.trim().toLowerCase();
+      if (name && DB.pantry.indexOf(name) < 0) { DB.pantry.push(name); added++; }
+    });
+    if (added) { save(); UI.hemmaWebSearched = false; UI.hemmaWeb = []; render();
+      var ni = document.getElementById("pantry-input"); if (ni) ni.focus(); }
+  });
+  var mq = document.getElementById("mine-q");
+  if (mq) mq.addEventListener("input", function () {
+    UI.mineQuery = mq.value;
+    var pos = mq.selectionStart;
+    render();
+    var ni = document.getElementById("mine-q");
+    if (ni) { ni.focus(); try { ni.setSelectionRange(pos, pos); } catch (e) {} }
+  });
+}
+function listText(kind, key) {
+  if (kind === "shopping") return { title: "Inköpslista", text: shoppingText(UI.weekOffset) };
+  var info = DRAFTS["miss-" + key];
+  if (info) return { title: "Saknas till " + info.title,
+    text: "Saknas till " + info.title + ":\n" + info.missing.map(function (m) { return "- " + m; }).join("\n") };
+  return { title: "Lista", text: "" };
+}
+document.addEventListener("click", function (e) {
+  var el = e.target.closest("[data-action]");
+  if (!el) return;
+  var action = el.getAttribute("data-action");
+  var id = el.getAttribute("data-id");
+  var key = el.getAttribute("data-key");
+  switch (action) {
+    case "goto-tab":
+      UI.tab = el.getAttribute("data-tab"); render(); window.scrollTo(0, 0); break;
+    case "goto-sub":
+      UI.receptSub = el.getAttribute("data-sub"); render(); break;
+    case "goto-recept":
+      closeOverlay(); UI.tab = "recept"; render(); window.scrollTo(0, 0); break;
+    case "slumpa": doSlumpa(); break;
+    case "week-prev": UI.weekOffset--; render(); break;
+    case "week-next": UI.weekOffset++; render(); break;
+    case "week-today": UI.weekOffset = 0; render(); break;
+    case "open-day": openDayEditor(el.getAttribute("data-date")); break;
+    case "clear-day":
+      delete DB.plan[el.getAttribute("data-date")]; save(); closeOverlay(); render();
+      toast("Togs bort från matsedeln."); break;
+    case "set-day-recipe":
+      DB.plan[el.getAttribute("data-date")] = { recipeId: id, freeText: null };
+      save(); closeOverlay(); render(); toast("Lades in i matsedeln."); break;
+    case "open-recipe": {
+      var r = recipeById(id); if (r) openDetail(r); break; }
+    case "open-draft": {
+      var d = DRAFTS[key]; if (d) openDetail(d, { key: key }); break; }
+    case "save-draft": {
+      var dr = DRAFTS[key];
+      if (dr) { saveDraft(dr); toast("Receptet sparades under Mina recept."); render();
+        if (overlayEl.innerHTML) openDetail(recipeById(DB.recipes.filter(function (x) {
+          return dr.sourceUrl && x.sourceUrl === dr.sourceUrl; })[0].id)); }
+      break; }
+    case "plan-recipe": {
+      var pr = recipeById(id); if (pr) openDayPicker(pr); break; }
+    case "plan-draft": {
+      var pd = DRAFTS[key]; if (pd) openDayPicker(pd); break; }
+    case "plan-on-day": {
+      var planned = DRAFTS["plan"];
+      if (planned) {
+        var rec = planned.id ? planned : saveDraft(planned);
+        DB.plan[el.getAttribute("data-date")] = { recipeId: rec.id, freeText: null };
+        save(); closeOverlay(); UI.tab = "matsedel"; render();
+        toast("”" + rec.title + "” lades in i matsedeln.");
+      }
+      break; }
+    case "toggle-fav": {
+      var fr = recipeById(id);
+      if (fr) { fr.favorite = !fr.favorite; save(); render();
+        if (overlayEl.innerHTML) openDetail(fr); }
+      break; }
+    case "edit-recipe": {
+      var er = recipeById(id); if (er) openForm(Object.assign({}, er)); break; }
+    case "delete-recipe": {
+      var del = recipeById(id);
+      if (del && el.getAttribute("data-confirm") === "1") {
+        DB.recipes = DB.recipes.filter(function (x) { return x.id !== id; });
+        Object.keys(DB.plan).forEach(function (date) {
+          if (DB.plan[date].recipeId === id) delete DB.plan[date];
+        });
+        save(); closeOverlay(); render(); toast("Receptet togs bort.");
+      } else if (del) {
+        el.setAttribute("data-confirm", "1");
+        el.innerHTML = icon("trash") + "Tryck igen för att ta bort";
+      }
+      break; }
+    case "new-recipe": openForm(null); break;
+    case "toggle-filter-panel":
+      UI.filterOpen = !UI.filterOpen;
+      var qEl = document.getElementById("web-q"); if (qEl) UI.freeText = qEl.value;
+      render(); break;
+    case "toggle-filter": {
+      var group = el.getAttribute("data-group"), fid = el.getAttribute("data-id");
+      var arr = UI.filters[group];
+      UI.filters[group] = arr.indexOf(fid) >= 0 ? arr.filter(function (x) { return x !== fid; }) : arr.concat(fid);
+      var q2 = document.getElementById("web-q"); if (q2) UI.freeText = q2.value;
+      render();
+      if (UI.freeText.trim() || activeFilterLabels(UI.filters).length) doWebSearch(false);
+      break; }
+    case "clear-filters":
+      UI.filters = emptyFilters(); render();
+      if (UI.freeText.trim()) doWebSearch(false);
+      break;
+    case "quick-search":
+      UI.freeText = el.getAttribute("data-q"); doWebSearch(false); break;
+    case "web-more": doWebSearch(true); break;
+    case "hemma-web": doHemmaWeb(); break;
+    case "pantry-remove":
+      DB.pantry = DB.pantry.filter(function (p) { return p !== el.getAttribute("data-name"); });
+      save(); UI.hemmaWebSearched = false; UI.hemmaWeb = []; render(); break;
+    case "copy-list": {
+      var lt = listText(el.getAttribute("data-kind"), key);
+      copyText(lt.text, "Listan kopierades – klistra in den i Anteckningar eller där du vill ha den.");
+      break; }
+    case "share-list": {
+      var st = listText(el.getAttribute("data-kind"), key);
+      shareText(st.title, st.text);
+      break; }
+    case "import-instagram": {
+      var link = document.getElementById("ig-link").value.trim();
+      var text = document.getElementById("ig-text").value;
+      if (!text.trim()) {
+        toast(link ? "Instagram går inte att läsa automatiskt – klistra in texten från inlägget också."
+                   : "Klistra in texten från Instagram-inlägget först.");
+        break;
+      }
+      var draft = parseRecipeText(text, { type: "instagram", url: link || null, name: "Instagram" });
+      if (!draft.title) draft.title = "Recept från Instagram";
+      openForm(draft);
+      break; }
+    case "import-url": {
+      var url = document.getElementById("url-link").value.trim();
+      if (!url) { toast("Klistra in en receptlänk först."); break; }
+      el.disabled = true; el.textContent = "Hämtar…";
+      importFromUrl(url).then(function (draft) {
+        openForm(draft);
+      }).catch(function (err) {
+        el.disabled = false; el.innerHTML = icon("link") + "Hämta receptet";
+        if (err && err.message === "instagram") {
+          toast("Instagram går inte att läsa automatiskt – använd Instagram-rutan ovan och klistra in texten.");
+        } else if (err && err.message === "bad-url") {
+          toast("Det där ser inte ut som en giltig länk.");
+        } else {
+          toast("Kunde inte läsa receptet automatiskt från den sajten. Klistra in recepttexten i Instagram-rutan i stället, så tolkas den där.");
+        }
+      });
+      break; }
+    case "close-overlay": closeOverlay(); break;
+    case "overlay-bg":
+      if (e.target === el) closeOverlay();
+      break;
+  }
+});
+document.addEventListener("change", function (e) {
+  var el = e.target.closest("[data-action-change]");
+  if (!el) return;
+  if (el.getAttribute("data-action-change") === "shop-check") {
+    var weekStart = weekDates(UI.weekOffset)[0];
+    if (!DB.checks[weekStart]) DB.checks[weekStart] = {};
+    DB.checks[weekStart][el.getAttribute("data-name")] = el.checked;
+    save(); render();
+  }
+});
+document.addEventListener("submit", function (e) {
+  if (e.target.id === "recipe-form") {
+    e.preventDefault();
+    var d = DRAFTS["form"] || {};
+    function lines(id) {
+      return document.getElementById(id).value.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    }
+    var rec = {
+      id: d.id || uid(),
+      title: document.getElementById("f-title").value.trim(),
+      description: document.getElementById("f-desc").value.trim(),
+      timeMinutes: parseInt(document.getElementById("f-time").value, 10) || null,
+      servings: parseInt(document.getElementById("f-serv").value, 10) || null,
+      ingredients: lines("f-ing"), steps: lines("f-steps"),
+      imageUrl: document.getElementById("f-img").value.trim() || null,
+      sourceType: d.sourceType || "egen", sourceUrl: d.sourceUrl || null, sourceName: d.sourceName || null,
+      ratingValue: d.ratingValue || null, ratingCount: d.ratingCount || null,
+      favorite: !!d.favorite, createdAt: d.createdAt || Date.now()
+    };
+    if (!rec.title) { toast("Ge receptet en rubrik först."); return; }
+    if (d.id) DB.recipes = DB.recipes.map(function (x) { return x.id === d.id ? rec : x; });
+    else DB.recipes.unshift(rec);
+    save(); closeOverlay();
+    UI.tab = "recept"; UI.receptSub = "mina"; render();
+    toast("Receptet sparades.");
+  }
+  if (e.target.id === "free-form") {
+    e.preventDefault();
+    var iso = e.target.getAttribute("data-date");
+    var val = document.getElementById("free-input").value.trim();
+    if (val) DB.plan[iso] = { recipeId: null, freeText: val };
+    else delete DB.plan[iso];
+    save(); closeOverlay(); render();
+  }
+});
+render();
+</script>
+  </body>
+</html>
